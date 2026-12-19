@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#070B09">
+<meta name="format-detection" content="telephone=no">
+<title>聲厲奇噤－同學會怪談</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23070B09'/%3E%3Ctext x='32' y='48' font-size='46' text-anchor='middle' fill='%23ECE8DC' font-family='serif'%3E噤%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="game" data-phase="loading">
+  <div id="layer-bg" class="layer"></div>
+  <div id="layer-characters" class="layer" data-count="0"></div>
+  <div id="layer-cg" class="layer" data-fit="cover" hidden>
+    <div class="cg-frame cg-frame-a"></div>
+    <div class="cg-frame cg-frame-b"></div>
+    <div id="cg-caption"></div>
+  </div>
+  <div id="layer-vfx" class="layer" aria-hidden="true">
+    <div class="vfx-grain"></div>
+    <div class="vfx-vignette"></div>
+    <div class="vfx-glitch-bands"></div>
+    <div class="vfx-blood-stain"></div>
+    <div class="vfx-white"></div>
+  </div>
+  <div id="layer-ui" class="layer">
+    <header id="toolbar">
+      <p id="loop-counter">Loop: <span id="loop-count">1</span></p>
+      <div id="toolbar-actions">
+        <button id="btn-export" class="tool-button" type="button" aria-label="備份調查報告（匯出 JSON）">
+          <span class="label-wide">備份調查報告</span><span class="label-narrow">備份</span>
+        </button>
+        <button id="btn-import" class="tool-button" type="button" aria-label="讀取調查報告（匯入 JSON）">
+          <span class="label-wide">讀取調查報告</span><span class="label-narrow">讀取</span>
+        </button>
+        <input id="file-import" type="file" accept=".json,application/json" hidden>
+        <button id="audio-indicator" class="tool-button" type="button" data-state="locked" aria-pressed="false" aria-label="音訊狀態，點擊切換靜音">
+          <span class="audio-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          <span id="audio-label">未開啟</span>
+        </button>
+      </div>
+    </header>
+    <section id="dialogue-box" tabindex="0" hidden>
+      <span id="speaker-name" hidden></span>
+      <p id="dialogue-text"><span id="dialogue-shown"></span><span id="dialogue-pending" aria-hidden="true"></span></p>
+      <span id="dialogue-next" aria-hidden="true"></span>
+    </section>
+    <div id="system-modal" role="dialog" aria-modal="true" aria-labelledby="system-modal-title" aria-describedby="system-modal-message" hidden>
+      <div id="system-modal-panel" tabindex="-1">
+        <h2 id="system-modal-title">系統顯示</h2>
+        <p id="system-modal-message"></p>
+        <p id="system-modal-detail" hidden></p>
+        <input id="system-modal-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" hidden>
+        <div id="system-modal-options"></div>
+      </div>
+    </div>
+  </div>
+  <div id="layer-ending" class="layer" data-stage="credits" hidden>
+    <div id="ending-credits">
+      <div id="ending-roll">
+        <h2 id="ending-title" aria-label="聲厲奇噤－同學會怪談">
+          <span class="title-main" aria-hidden="true">聲厲奇噤</span>
+          <span class="title-sub" aria-hidden="true">同學會怪談</span>
+        </h2>
+        <div id="ending-list"></div>
+      </div>
+    </div>
+    <div id="ending-mv"></div>
+    <div id="ending-lyrics"></div>
+    <button id="btn-skip-ending" class="tool-button" type="button">略過 MV</button>
+  </div>
+  <div id="layer-preloader" class="layer">
+    <div id="preloader-card">
+      <h1 id="preloader-title" aria-label="聲厲奇噤－同學會怪談">
+        <span class="title-main" aria-hidden="true"><span>聲</span><span>厲</span><span>奇</span><span>噤</span></span>
+        <span class="title-sub" aria-hidden="true">同學會怪談</span>
+      </h1>
+      <div id="preloader-panel">
+        <p id="preloader-invite">光明高中三年甲班　同學會邀請函</p>
+        <div id="progress" role="progressbar" aria-label="素材載入進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div id="progress-track"><div id="progress-bar"></div></div>
+          <span id="progress-text">0%</span>
+        </div>
+        <p id="progress-status">正在清點素材</p>
+        <button id="btn-start-game" type="button" hidden>戴上耳機並點擊進入同學會</button>
+        <button id="btn-reset-save" type="button" hidden>抹除記憶，從頭開始</button>
+        <p id="preloader-notice">本作含閃爍畫面與突發聲響</p>
+      </div>
+    </div>
+  </div>
+</main>
+<svg id="fx-defs" width="0" height="0" aria-hidden="true" focusable="false">
+  <defs>
+    <filter id="fx-glitch-a" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.0001 0.03" numOctaves="1" seed="4" result="noise"/>
+      <feColorMatrix in="noise" type="matrix" values="1 0 0 0 0  0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 0 1" result="mono"/>
+      <feComponentTransfer in="mono" result="bands">
+        <feFuncR type="discrete" tableValues="0.5 0.5 0.5 0.18 0.5 0.5 0.86 0.5 0.5 0.5"/>
+      </feComponentTransfer>
+      <feDisplacementMap in="SourceGraphic" in2="bands" scale="90" xChannelSelector="R" yChannelSelector="G" result="torn"/>
+      <feColorMatrix in="torn" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="red"/>
+      <feOffset in="red" dx="-10" dy="0" result="red-shift"/>
+      <feColorMatrix in="torn" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" result="green"/>
+      <feColorMatrix in="torn" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="blue"/>
+      <feOffset in="blue" dx="10" dy="0" result="blue-shift"/>
+      <feBlend in="red-shift" in2="green" mode="screen" result="red-green"/>
+      <feBlend in="red-green" in2="blue-shift" mode="screen"/>
+    </filter>
+    <filter id="fx-glitch-b" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.0001 0.011" numOctaves="2" seed="19" result="noise"/>
+      <feColorMatrix in="noise" type="matrix" values="1 0 0 0 0  0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 0 1" result="mono"/>
+      <feComponentTransfer in="mono" result="bands">
+        <feFuncR type="discrete" tableValues="0.5 0.5 0.9 0.5 0.32 0.5 0.5 0.1 0.5 0.5"/>
+      </feComponentTransfer>
+      <feDisplacementMap in="SourceGraphic" in2="bands" scale="150" xChannelSelector="R" yChannelSelector="G" result="torn"/>
+      <feColorMatrix in="torn" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="red"/>
+      <feOffset in="red" dx="16" dy="2" result="red-shift"/>
+      <feColorMatrix in="torn" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" result="green"/>
+      <feColorMatrix in="torn" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="blue"/>
+      <feOffset in="blue" dx="-16" dy="-2" result="blue-shift"/>
+      <feBlend in="red-shift" in2="green" mode="screen" result="red-green"/>
+      <feBlend in="red-green" in2="blue-shift" mode="screen"/>
+    </filter>
+  </defs>
+</svg>
+<audio id="audio-bgm" preload="auto" loop></audio>
+<audio id="audio-sfx" preload="auto"></audio>
+<audio id="audio-voice" preload="auto"></audio>
+<script src="core.js"></script>
+</body>
+</html>
